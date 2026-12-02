@@ -399,9 +399,3 @@ endef
 
 go-version: ## Print the go version we use to compile our binaries and images
 	@echo $(GO_VERSION)
-
-## --------------------------------------
-## Openshift specific include
-## --------------------------------------
-
-include openshift.mk
