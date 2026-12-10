@@ -46,21 +46,9 @@ func (securityGroupStatusWriter) ResourceAvailableStatus(orcObject orcObjectPT, 
 	}
 
 	resourceSpec := orcObject.Spec.Resource
-	if resourceSpec != nil && resourceSpec.Rules != nil {
-		// Make sure specified security group rules exist in resource
-
-		resourceStatus := orcObject.Status.Resource
-		if resourceStatus == nil || resourceStatus.Rules == nil {
-			return metav1.ConditionFalse, progress.WaitingOnOpenStack(progress.WaitingOnReady, securityGroupAvailablePollingPeriod)
-		}
-
-		if len(resourceSpec.Rules) != len(resourceStatus.Rules) {
-			return metav1.ConditionFalse, progress.WaitingOnOpenStack(progress.WaitingOnReady, securityGroupAvailablePollingPeriod)
-		}
-
-		if len(resourceSpec.Rules) != len(osResource.Rules) {
-			return metav1.ConditionFalse, progress.WaitingOnOpenStack(progress.WaitingOnReady, securityGroupAvailablePollingPeriod)
-		}
+	if resourceSpec != nil && len(resourceSpec.Rules) != len(osResource.Rules) {
+		// Compare against osResource, not orcObject.Status.Resource.Rules - see #960.
+		return metav1.ConditionFalse, progress.WaitingOnOpenStack(progress.WaitingOnReady, securityGroupAvailablePollingPeriod)
 	}
 
 	return metav1.ConditionTrue, nil
@@ -71,9 +59,14 @@ func (securityGroupStatusWriter) ApplyResourceStatus(log logr.Logger, osResource
 		WithName(osResource.Name).
 		WithProjectID(osResource.ProjectID).
 		WithTags(osResource.Tags...).
-		WithStateful(osResource.Stateful).
-		WithCreatedAt(metav1.NewTime(osResource.CreatedAt)).
-		WithUpdatedAt(metav1.NewTime(osResource.UpdatedAt))
+		WithStateful(osResource.Stateful)
+
+	if !osResource.CreatedAt.IsZero() {
+		securitygroupResourceStatus.WithCreatedAt(metav1.NewTime(osResource.CreatedAt))
+	}
+	if !osResource.UpdatedAt.IsZero() {
+		securitygroupResourceStatus.WithUpdatedAt(metav1.NewTime(osResource.UpdatedAt))
+	}
 
 	if osResource.Description != "" {
 		securitygroupResourceStatus.WithDescription(osResource.Description)
