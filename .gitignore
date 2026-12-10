@@ -37,5 +37,8 @@ __pycache__/
 # kuttl generates a kubeconfig
 /kubeconfig
 
+# We don't want a vendor directory, but developers might have one locally
+/vendor
+
 /bundle/
 bundle.Dockerfile
